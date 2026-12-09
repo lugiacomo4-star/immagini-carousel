@@ -1,0 +1,538 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Il Lettore · prototipo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Figtree:wght@400;500;600;700&family=JetBrains+Mono:wght@500&family=Caveat:wght@600&display=swap">
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0e1719; --bg-2: #142124; --line: #26393c;
+    --ink: #e7ece6; --ink-2: #a9b8b3; --ink-3: #6f827e;
+    --tea: #d9a441; --tea-soft: rgba(217,164,65,.16);
+    --card: #ebe7da; --card-ink: #1d2624;
+    --lie: #e07a5f; --ok: #7fb89a;
+    --display: "Instrument Serif", Georgia, serif;
+    --body: "Figtree", system-ui, -apple-system, sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+    --hand: "Caveat", "Bradley Hand", cursive;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.45 var(--body); -webkit-font-smoothing: antialiased; }
+  body { padding-bottom: 150px; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  .wrap { max-width: 520px; margin: 0 auto; }
+  h1, h2, h3 { font-family: var(--display); font-weight: 400; margin: 0; }
+
+  /* Barra in alto */
+  .bar { position: sticky; top: 0; z-index: 20; display: flex; justify-content: space-between; align-items: center;
+    padding: 10px 14px; background: rgba(14,23,25,.92); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+  .bar .brand { font: 500 11px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--ink-3); }
+  .bar .meters { display: flex; gap: 6px; }
+  .meter { font: 500 13px/1 var(--mono); padding: 6px 9px; border: 1px solid var(--line); border-radius: 99px; }
+  .meter.zero { color: var(--lie); border-color: rgba(224,122,95,.5); }
+
+  /* Scena */
+  .scene { position: relative; aspect-ratio: 1 / 1; overflow: hidden; background: #000; }
+  .scene img { width: 100%; height: 100%; object-fit: cover; display: block; filter: saturate(.9) brightness(.85); }
+  .scene::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(to bottom, rgba(14,23,25,.6), transparent 22%, transparent 62%, var(--bg)); }
+  .ask { position: absolute; left: 16px; right: 16px; top: 14px; z-index: 2; }
+  .ask h1 { font-size: clamp(30px, 8.6vw, 40px); line-height: 1; text-shadow: 0 2px 12px rgba(0,0,0,.7); }
+  .ask p { margin: 6px 0 0; font-size: 14px; color: var(--ink); text-shadow: 0 1px 8px #000; }
+  .spot { position: absolute; z-index: 3; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 3px;
+    background: none; border: 0; padding: 0; }
+  .spot .dot { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-size: 21px;
+    background: rgba(14,23,25,.55); border: 2px solid var(--tea); box-shadow: 0 0 0 0 rgba(217,164,65,.6); }
+  .spot .nm { font: 600 11px/1 var(--body); background: rgba(14,23,25,.75); padding: 3px 6px; border-radius: 4px; white-space: nowrap; }
+  .spot.done .dot { border-color: var(--ok); background: rgba(127,184,154,.35); }
+  .spot.off { opacity: .35; }
+  @media (prefers-reduced-motion: no-preference) {
+    .spot:not(.done):not(.off) .dot { animation: pulse 2s infinite; }
+    @keyframes pulse { 70% { box-shadow: 0 0 0 12px rgba(217,164,65,0); } 100% { box-shadow: 0 0 0 0 rgba(217,164,65,0); } }
+    .shake { animation: shake .4s; }
+    @keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+    .pop { animation: pop .35s ease-out; }
+    @keyframes pop { from { transform: scale(.8); opacity: 0; } }
+    .crack { animation: crack .5s; }
+    @keyframes crack { 30% { transform: rotate(-2deg) scale(1.04); } 60% { transform: rotate(2deg); } }
+  }
+
+  /* Sospettati */
+  .sec { padding: 18px 14px 0; }
+  .sec-h { font: 500 11px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--ink-3); margin-bottom: 10px; display: flex; justify-content: space-between; }
+  .sus { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .person { background: var(--bg-2); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; display: grid; padding: 0; text-align: left; }
+  .person img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; display: block; }
+  .person .nm { padding: 6px 8px 0; font-weight: 700; font-size: 14px; }
+  .person .rl { padding: 0 8px 8px; font-size: 11px; color: var(--ink-3); }
+  .col { display: grid; gap: 6px; align-content: start; }
+  .quote { position: relative; border: 1px solid var(--line); border-radius: 8px; padding: 8px 8px 10px; background: var(--bg-2); min-height: 92px; text-align: left; width: 100%; }
+  .quote::before { content: ""; position: absolute; top: -7px; left: 18px; width: 12px; height: 12px; background: inherit; border-left: inherit; border-top: inherit; transform: rotate(45deg); }
+  .quote .w { font-family: var(--display); font-size: 17px; line-height: 1.15; }
+  .quote .h { display: block; font: 500 10px/1.6 var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
+  .quote.target { border-color: var(--tea); border-style: dashed; background: var(--tea-soft); }
+  .quote.hover { border-color: var(--tea); border-style: solid; background: rgba(217,164,65,.3); }
+  .quote.broken { border-color: var(--lie); }
+  .quote.broken .w.old { text-decoration: line-through; color: var(--ink-3); font-size: 13px; }
+  .quote .w.new { color: var(--lie); margin-top: 4px; }
+
+  /* Tessere */
+  .tray { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; background: rgba(14,23,25,.96); border-top: 1px solid var(--line);
+    padding: 10px 0 calc(10px + env(safe-area-inset-bottom, 0px)); }
+  .tray-in { max-width: 520px; margin: 0 auto; display: grid; gap: 8px; }
+  .tray-h { padding: 0 14px; display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--ink-3); min-height: 20px; }
+  .chips { display: flex; gap: 8px; overflow-x: auto; padding: 2px 14px 4px; scrollbar-width: none; min-height: 44px; }
+  .chip { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 9px 12px; border-radius: 8px; background: var(--card); color: var(--card-ink);
+    font-size: 14px; font-weight: 600; border: 2px solid transparent; touch-action: none; user-select: none; -webkit-user-select: none; max-width: 240px; }
+  .chip span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chip.sel { border-color: var(--tea); transform: translateY(-3px); box-shadow: 0 6px 14px rgba(0,0,0,.4); }
+  .chip.new { background: #f6e3b4; }
+  .chip.gold { background: #f0c97a; }
+  .ghost { position: fixed; z-index: 100; pointer-events: none; transform: translate(-50%, -120%) rotate(-3deg); box-shadow: 0 10px 24px rgba(0,0,0,.5); }
+  .empty { color: var(--ink-3); font-size: 13px; padding: 10px 0; }
+  .btn { background: var(--tea); color: #1a1407; border: 0; border-radius: 8px; padding: 12px 18px; font-weight: 700; font-size: 15px; }
+  .btn[disabled] { opacity: .35; }
+  .btn.ghostb { background: none; color: var(--ink); border: 1px solid var(--line); }
+
+  /* Finestra in basso (oggetto, persona, accusa) */
+  .sheet-bg { position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,.6); display: grid; align-items: end; }
+  .sheet { background: var(--bg); border-top: 1px solid var(--line); border-radius: 16px 16px 0 0; padding: 18px 16px calc(22px + env(safe-area-inset-bottom, 0px));
+    max-width: 520px; width: 100%; margin: 0 auto; max-height: 88vh; overflow-y: auto; display: grid; gap: 14px; }
+  .sheet h2 { font-size: 30px; line-height: 1; }
+  .cap { color: var(--ink-2); font-size: 15px; margin: 0; }
+  .got { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font-size: 13px; color: var(--ink-3); }
+  .close { justify-self: stretch; }
+
+  /* Oggetti disegnati */
+  .obj { border-radius: 10px; min-height: 180px; display: grid; place-items: center; padding: 18px; position: relative; overflow: hidden; }
+  .phone { background: radial-gradient(circle at 30% 0, #2a3d55, #0b1220 70%); border: 8px solid #0a0a0a; border-radius: 30px; width: 230px; margin: 0 auto; padding: 22px 12px; display: grid; gap: 8px; }
+  .phone .clock { text-align: center; font: 300 44px/1 var(--body); color: #fff; }
+  .phone .dt { text-align: center; font-size: 11px; color: #c9d4e4; margin-top: -4px; }
+  .notif { background: rgba(255,255,255,.82); color: #111; border-radius: 12px; padding: 8px 10px; font-size: 12px; line-height: 1.3; }
+  .notif b { display: flex; justify-content: space-between; font-size: 11px; color: #555; font-weight: 600; }
+  .sepia { background: #c9b28a; padding: 12px 12px 34px; box-shadow: 0 8px 20px rgba(0,0,0,.5); transform: rotate(-2deg); width: 250px; margin: 0 auto; }
+  .sepia .ph { height: 150px; background: radial-gradient(circle at 50% 40%, #8a7352, #3b2d1b); display: grid; grid-template-columns: 1fr 1fr; align-items: end; justify-items: center; font-size: 56px; filter: sepia(1) contrast(.9); position: relative; }
+  .sepia .ph .ring { position: absolute; right: 22%; bottom: 18px; width: 38px; height: 38px; border: 3px solid #e2542f; border-radius: 50%; filter: none; }
+  .sepia .tx { font: 600 20px/1.1 var(--hand); color: #3b2d1b; margin-top: 8px; text-align: center; }
+  .lcd { background: #1c2a1c; border: 6px solid #444; border-radius: 6px; padding: 14px 16px; font: 500 22px/1.3 var(--mono); color: #8cff8c; text-shadow: 0 0 8px #3f3; text-align: center; }
+  .lcd small { display: block; font-size: 12px; color: #6fbf6f; }
+  .grass { background: linear-gradient(#1f3a22, #10220f); }
+  .note-h { background: #fbf6e3; color: #22262a; font: 600 30px/1.1 var(--hand); padding: 22px 20px; transform: rotate(1.5deg); box-shadow: 0 6px 16px rgba(0,0,0,.5); text-align: center; max-width: 260px; margin: 0 auto; }
+  .note-h b { color: #c0392b; font-size: 36px; display: block; }
+  .sill { background: repeating-linear-gradient(90deg, #8d8473 0 2px, #9c937f 2px 5px); width: 100%; min-height: 140px; position: relative; }
+  .sill::after { content: ""; position: absolute; inset: 0; background-image: radial-gradient(#f2d33d 1.2px, transparent 1.6px); background-size: 9px 11px; opacity: .8; }
+  .box { width: 170px; height: 110px; background: linear-gradient(#2b2b2b, #111); border-radius: 6px; display: grid; place-items: center; color: #b99a52; font: 600 13px/1.2 var(--mono); letter-spacing: .2em; box-shadow: 0 12px 0 #5a3b22, 0 16px 20px rgba(0,0,0,.5); }
+  .lot { display: grid; gap: 8px; width: 100%; }
+  .car { display: grid; grid-template-columns: 52px 1fr; align-items: center; gap: 10px; background: #1b2628; border: 1px dashed #3d5154; border-radius: 6px; padding: 8px 12px; }
+  .car i { font-style: normal; font-size: 34px; }
+  .car b { display: block; } .car small { color: var(--ink-3); }
+  .zoom { width: 100%; height: 220px; border-radius: 10px; overflow: hidden; position: relative; background: #000; }
+  .zoom img { width: 100%; height: 100%; object-fit: cover; transform: scale(2.2); filter: contrast(1.05); }
+  .zoom .lens { position: absolute; inset: 0; box-shadow: inset 0 0 60px 30px rgba(0,0,0,.75); display: grid; place-items: end center; padding: 10px; font-size: 46px; }
+  .qs { display: grid; gap: 8px; }
+  .qbtn { text-align: left; background: var(--bg-2); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; font-size: 15px; }
+  .qbtn[disabled] { opacity: .4; }
+  .ans { border-left: 2px solid var(--tea); padding: 4px 12px; }
+  .ans .q { font-size: 13px; color: var(--ink-3); }
+  .ans .a { font-family: var(--display); font-size: 21px; line-height: 1.2; }
+
+  /* Accusa */
+  .sentence { font-family: var(--display); font-size: 28px; line-height: 1.5; }
+  .slot { display: inline-block; min-width: 110px; padding: 0 10px; border-bottom: 2px dashed var(--tea); color: var(--tea); font-family: var(--body); font-size: 17px; font-weight: 700; background: none; border-top: 0; border-left: 0; border-right: 0; line-height: 1.6; text-align: left; }
+  .slot.open { background: var(--tea-soft); }
+  .slot.filled { border-bottom-style: solid; color: var(--ink); }
+  .opts { display: flex; flex-wrap: wrap; gap: 8px; }
+  .opt { background: var(--bg-2); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; font-size: 14px; display: inline-flex; gap: 8px; align-items: center; }
+  .opt img { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; }
+  .tries { display: flex; gap: 6px; align-items: center; font-size: 13px; color: var(--ink-3); }
+  .tries i { width: 10px; height: 10px; border-radius: 50%; background: var(--tea); display: inline-block; }
+  .tries i.used { background: var(--line); }
+  .fb { font-size: 18px; font-weight: 700; min-height: 1.4em; }
+  .fb.bad { color: var(--lie); }
+
+  /* Fine */
+  .end { padding: 26px 16px; display: grid; gap: 16px; }
+  .verdict { font-family: var(--display); font-size: 58px; line-height: .95; }
+  .verdict.bad { color: var(--lie); }
+  .stars { font: 500 28px/1 var(--mono); color: var(--tea); letter-spacing: .1em; }
+  .stars .off { color: var(--line); }
+  .tl { display: grid; gap: 0; border-left: 2px solid var(--line); margin-left: 8px; }
+  .tl div { display: grid; grid-template-columns: 54px 30px 1fr; align-items: center; padding: 7px 0 7px 12px; position: relative; font-size: 15px; }
+  .tl div::before { content: ""; position: absolute; left: -6px; width: 10px; height: 10px; border-radius: 50%; background: var(--tea); }
+  .tl .t { font: 500 13px/1 var(--mono); color: var(--tea); }
+  .tl .e { font-size: 20px; }
+  .tl div.key { color: var(--ink); font-weight: 700; }
+  .tl div:not(.key) { color: var(--ink-2); }
+  .grid { background: var(--bg-2); border: 1px solid var(--line); border-radius: 8px; padding: 14px; font: 15px/1.6 var(--mono); white-space: pre-wrap; }
+  .streak { display: flex; gap: 12px; align-items: center; background: var(--tea-soft); border: 1px solid var(--tea); border-radius: 8px; padding: 12px 14px; }
+  .streak b { font: 500 30px/1 var(--mono); color: var(--tea); white-space: nowrap; }
+  .tomorrow { position: relative; border-radius: 10px; overflow: hidden; }
+  .tomorrow img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; filter: brightness(.6) blur(1px); }
+  .tomorrow div { position: absolute; inset: auto 0 0 0; padding: 14px; background: linear-gradient(transparent, rgba(0,0,0,.85)); }
+  .tomorrow small { font: 500 11px/1 var(--mono); letter-spacing: .14em; color: var(--tea); text-transform: uppercase; }
+  .tomorrow h3 { font-size: 26px; margin-top: 4px; }
+  .toast { position: fixed; left: 50%; bottom: 128px; transform: translateX(-50%); z-index: 60; background: var(--card); color: var(--card-ink); padding: 10px 14px; border-radius: 8px; font-size: 14px; font-weight: 600; max-width: 92vw; box-shadow: 0 8px 20px rgba(0,0,0,.4); text-align: center; }
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<div id="layer"></div>
+
+<script>
+// ---------- Il caso (prototipo): tutto quello che il giocatore legge sta qui ----------
+const IMG = "../img/rolex/";
+const CASO = {
+  id: "rolex-v2", n: 1, titolo: "Il Rolex del notaio",
+  domanda: "Chi ha preso il Rolex del notaio?",
+  sotto: "70 anni, 30 invitati. Dal comodino è sparito un Rolex. Nessuno è uscito.",
+  scena: IMG + "cover.webp",
+  sguardi: 4, domande: 3,
+  // Le tessere: ogni indizio è una parola da trascinare
+  tessere: {
+    saldo:    "💸 Davide: debiti di gioco",
+    ile:      "💌 «Ile ♥» 21:28: sopra tra 5 min",
+    foto:     "🖼 1979: il Rolex al polso di Vito Lattanzi",
+    prato:    "💦 Prato bagnato dalle 21:30",
+    davanzale:"🪟 Davanzale intatto",
+    scatola:  "📦 Scatola rimessa nel cassetto",
+    berlina:  "🚘 Berlina scura di Franco",
+    bagno:    "🚽 Bagno solo al piano di sopra",
+    t_franco: "👞 Franco: camoscio macchiato d'acqua",
+    t_ilenia: "✋ Ilenia controlla la tasca",
+    t_davide: "👀 Davide guarda la cucina",
+    noeuro:   "🚫 Il notaio a Davide: «Neanche un euro»",
+    perso:    "🃏 Il padre di Franco perse il Rolex a carte",
+    luce:     "💡 21:45: luce accesa in un'auto scura",
+    ore2115:  "⌚ 21:15: il Rolex è ancora sul comodino",
+    sapevano: "🗣 Tutti sapevano che il Rolex era di sopra",
+    x_franco: "🚬 Franco è uscito alla sua auto",
+    x_ilenia: "💞 Ilenia e Davide di sopra alle 21:33",
+    x_davide: "😶 Davide ha nascosto il no dello zio"
+  },
+  // I 7 punti della scena (posizioni in % sull'immagine)
+  punti: [
+    { id: "telefono", icona: "📱", nome: "Telefono", x: 22, y: 78, tessere: ["saldo", "ile"], cap: "Il telefono di Davide, sul tavolo." },
+    { id: "foto",     icona: "🖼", nome: "Foto",     x: 14, y: 50, tessere: ["foto"],  cap: "Sul mobile. Circolo Unione, 1979." },
+    { id: "prato",    icona: "💦", nome: "Prato",    x: 62, y: 76, tessere: ["prato"], cap: "Il prato verso il parcheggio. Fradicio." },
+    { id: "finestra", icona: "🪟", nome: "Finestra", x: 54, y: 38, tessere: ["davanzale"], cap: "La finestra della camera. Aperta." },
+    { id: "cassetto", icona: "📦", nome: "Cassetto", x: 36, y: 60, tessere: ["scatola"], cap: "La scatola del Rolex. Vuota, richiusa." },
+    { id: "auto",     icona: "🚘", nome: "Parcheggio", x: 84, y: 56, tessere: ["berlina"], cap: "Tre mezzi. Nessuno è partito." },
+    { id: "bagno",    icona: "🚽", nome: "Bagno",    x: 80, y: 33, tessere: ["bagno"], cap: "Il bagno di sotto." }
+  ],
+  // I sospettati: una frase (che si può rompere), uno sguardo gratis, due domande
+  persone: [
+    { id: "franco", nome: "Franco", ruolo: "Socio, 66 anni", img: IMG + "franco.webp", zoom: "50% 100%", lente: "👞",
+      osserva: "Sulle scarpe di camoscio, aloni d'acqua.", tell: "t_franco",
+      frase: "Non sono mai uscito di casa.", rompe: ["t_franco", "luce"],
+      crollo: "Va bene. Sono uscito un attimo. Le sigarette, in macchina.", nuova: "x_franco",
+      domande: [
+        { q: "Conosce il notaio da tanto?", a: "Quarant'anni. Al dolce l'ho sentito dire a Davide: «Neanche un euro.»", t: "noeuro" },
+        { q: "Il Rolex della foto era di suo padre?", req: "foto", a: "Lo perse a carte con il notaio. Una sera sola.", t: "perso" }
+      ] },
+    { id: "ilenia", nome: "Ilenia", ruolo: "Cameriera, 23 anni", img: IMG + "ilenia.webp", zoom: "50% 90%", lente: "✋",
+      osserva: "Si tocca la tasca del grembiule. Due volte.", tell: "t_ilenia",
+      frase: "Davide? Un ospite come gli altri.", rompe: ["ile", "t_davide"],
+      crollo: "Stiamo insieme. Alle 21:33 eravamo di sopra, cinque minuti.", nuova: "x_ilenia",
+      domande: [
+        { q: "Dalla cucina vedi il parcheggio?", a: "Alle 21:45 s'è accesa la luce in un'auto scura. Nessuno è partito.", t: "luce" },
+        { q: "Sei salita di sopra?", a: "Alle 21:15, l'acqua per la pillola. Il Rolex era lì.", t: "ore2115" }
+      ] },
+    { id: "davide", nome: "Davide", ruolo: "Nipote, 28 anni", img: IMG + "davide.webp", zoom: "50% 80%", lente: "👀",
+      osserva: "Se nomini Ilenia, guarda la cucina.", tell: "t_davide",
+      frase: "Lo zio mi presta i soldi. Me l'ha detto stasera.", rompe: ["noeuro"],
+      crollo: "Mi ha detto di no davanti a tutti. Mi vergognavo.", nuova: "x_davide",
+      domande: [
+        { q: "Sei salito di sopra?", a: "Una volta, verso le nove. Come tutti.", t: null },
+        { q: "Cosa sai dell'orologio?", a: "Gli stringeva, l'ha lasciato di sopra. L'ha detto a tavola.", t: "sapevano" }
+      ] }
+  ],
+  // L'accusa: una frase con tre buchi
+  colpevole: "franco",
+  prove: ["t_franco", "luce", "x_franco"],
+  moventi: ["Pagare i debiti di gioco", "Riprendersi il Rolex di suo padre", "Scappare con Davide", "Vendicarsi dello studio"],
+  movente: 1,
+  // Cosa è successo, in fila
+  storia: [
+    ["1979", "🃏", "Vito Lattanzi perde il Rolex a carte col notaio.", false],
+    ["21:15", "⌚", "Il Rolex è ancora sul comodino.", false],
+    ["21:30", "💦", "Parte l'irrigazione.", false],
+    ["21:33", "💞", "Davide e Ilenia di sopra: il loro segreto.", false],
+    ["21:40", "🤫", "Franco «va al bagno» e prende il Rolex.", true],
+    ["21:45", "👞", "Attraversa il prato e lo nasconde in auto.", true]
+  ],
+  domani: { img: "../img/frantoio/cover.webp", titolo: "La partita 14", riga: "Un frantoiano ai piedi del silo. Sembra un incidente." }
+};
+
+// ---------- Stato ----------
+const $ = s => document.querySelector(s);
+const app = $("#app"), layer = $("#layer");
+const S = { visti: [], letti: [], chieste: [], rotte: [], tessere: [], errori: 0, tentativi: [], acc: { chi: null, prova: null, perche: null }, sel: null, aperto: null, fine: false, nuove: [] };
+const sguardiLeft = () => CASO.sguardi - S.visti.length;
+const domandeLeft = () => CASO.domande - S.chieste.length;
+const persona = id => CASO.persone.find(p => p.id === id);
+const store = { get: k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+let consigli = { primo: false, trascina: false, accusa: false };
+
+function toast(t, ms = 2600) {
+  document.querySelectorAll(".toast").forEach(t => t.remove());
+  const d = document.createElement("div"); d.className = "toast pop"; d.textContent = t;
+  document.body.appendChild(d); setTimeout(() => d.remove(), ms);
+}
+function prendi(ids) {
+  ids.filter(Boolean).forEach(id => { if (!S.tessere.includes(id)) { S.tessere.unshift(id); S.nuove.push(id); } });
+}
+
+// ---------- Schermata principale ----------
+function render() {
+  if (S.fine) return fine();
+  app.innerHTML = `
+    <div class="bar">
+      <span class="brand">Il Lettore · n. ${CASO.n}</span>
+      <div class="meters">
+        <span class="meter ${sguardiLeft() ? "" : "zero"}" aria-label="Sguardi rimasti">👁 ${sguardiLeft()}</span>
+        <span class="meter ${domandeLeft() ? "" : "zero"}" aria-label="Domande rimaste">❓ ${domandeLeft()}</span>
+      </div>
+    </div>
+    <div class="scene">
+      <img src="${CASO.scena}" alt="">
+      <div class="ask"><h1>${CASO.domanda}</h1><p>${CASO.sotto}</p></div>
+      ${CASO.punti.map(p => {
+        const done = S.visti.includes(p.id), off = !done && !sguardiLeft();
+        return `<button class="spot ${done ? "done" : ""} ${off ? "off" : ""}" style="left:${p.x}%;top:${p.y}%" data-spot="${p.id}" aria-label="${p.nome}">
+          <span class="dot">${done ? "✓" : p.icona}</span><span class="nm">${p.nome}</span></button>`;
+      }).join("")}
+    </div>
+    <div class="sec">
+      <div class="sec-h"><span>Chi mente?</span><span>tocca un volto per parlarci</span></div>
+      <div class="sus">${CASO.persone.map(p => {
+        const rotta = S.rotte.includes(p.id);
+        return `<div class="col">
+          <button class="person" data-person="${p.id}"><img src="${p.img}" alt=""><span class="nm">${p.nome}</span><span class="rl">${p.ruolo}</span></button>
+          <div class="quote ${rotta ? "broken" : ""} ${S.sel && !rotta ? "target" : ""}" data-drop="${p.id}">
+            <div class="w ${rotta ? "old" : ""}">«${esc(p.frase)}»</div>
+            ${rotta ? `<div class="w new crack">«${esc(p.crollo)}»</div>` : ""}
+          </div></div>`;
+      }).join("")}</div>
+    </div>`;
+  tray();
+  app.querySelectorAll("[data-spot]").forEach(b => b.onclick = () => apriPunto(b.dataset.spot));
+  app.querySelectorAll("[data-person]").forEach(b => b.onclick = () => apriPersona(b.dataset.person));
+  app.querySelectorAll("[data-drop]").forEach(q => q.onclick = () => { if (S.sel) usa(S.sel, q.dataset.drop); });
+  if (!consigli.primo) { consigli.primo = true; setTimeout(() => toast("Tocca i punti che brillano. Hai 4 sguardi."), 500); }
+}
+
+function tray() {
+  let t = $(".tray");
+  if (!t) { t = document.createElement("div"); t.className = "tray"; document.body.appendChild(t); }
+  const pronta = S.tessere.length >= 3;
+  t.innerHTML = `<div class="tray-in">
+    <div class="tray-h"><span>${S.sel ? "Ora tocca la frase che questa tessera smentisce" : S.tessere.length ? "Trascina una tessera su una frase che non torna" : "Le tue tessere"}</span>
+      <button class="btn" id="accusa" ${pronta ? "" : "disabled"} style="padding:8px 14px;font-size:14px">Accusa</button></div>
+    <div class="chips">${S.tessere.length ? S.tessere.map(id => `<span class="chip ${S.sel === id ? "sel" : ""} ${S.nuove.includes(id) ? "new pop" : ""}" data-chip="${id}"><span>${esc(CASO.tessere[id])}</span></span>`).join("")
+      : `<span class="empty">Quello che scopri finisce qui.</span>`}</div>
+  </div>`;
+  S.nuove = [];
+  t.querySelector("#accusa").onclick = apriAccusa;
+  t.querySelectorAll("[data-chip]").forEach(trascinabile);
+}
+
+// ---------- Trascinare (o toccare e poi toccare) ----------
+function trascinabile(el) {
+  el.addEventListener("pointerdown", e => {
+    const id = el.dataset.chip, x0 = e.clientX, y0 = e.clientY;
+    let ghost = null, over = null;
+    const move = ev => {
+      if (!ghost && Math.hypot(ev.clientX - x0, ev.clientY - y0) > 8) {
+        ghost = el.cloneNode(true); ghost.classList.add("ghost"); document.body.appendChild(ghost);
+        document.querySelectorAll(".quote:not(.broken)").forEach(q => q.classList.add("target"));
+      }
+      if (!ghost) return;
+      ev.preventDefault();
+      ghost.style.left = ev.clientX + "px"; ghost.style.top = ev.clientY + "px";
+      ghost.style.display = "none";
+      const t = document.elementFromPoint(ev.clientX, ev.clientY);
+      ghost.style.display = "";
+      const q = t && t.closest("[data-drop]");
+      if (over && over !== q) over.classList.remove("hover");
+      over = q; if (q) q.classList.add("hover");
+      // scorri la pagina quando il dito è vicino al bordo
+      if (ev.clientY < 70) window.scrollBy(0, -10);
+    };
+    const up = () => {
+      removeEventListener("pointermove", move); removeEventListener("pointerup", up); removeEventListener("pointercancel", up);
+      if (ghost) {
+        ghost.remove();
+        document.querySelectorAll(".quote").forEach(q => q.classList.remove("target", "hover"));
+        if (over) usa(id, over.dataset.drop);
+      } else {
+        S.sel = S.sel === id ? null : id; render();
+        if (S.sel) { const q = $(".quote:not(.broken)"); if (q) q.scrollIntoView({ behavior: "smooth", block: "center" }); }
+      }
+    };
+    addEventListener("pointermove", move, { passive: false }); addEventListener("pointerup", up); addEventListener("pointercancel", up);
+  });
+}
+
+function usa(tid, pid) {
+  const p = persona(pid);
+  S.sel = null;
+  if (S.rotte.includes(pid)) { render(); return; }
+  if (p.rompe.includes(tid)) {
+    S.rotte.push(pid); prendi([p.nuova]); render();
+    toast(`💥 ${p.nome} crolla`);
+    const q = document.querySelector(`[data-drop="${pid}"]`); if (q) q.scrollIntoView({ behavior: "smooth", block: "center" });
+  } else {
+    S.errori++; render();
+    const q = document.querySelector(`[data-drop="${pid}"]`); if (q) { q.classList.add("shake"); }
+    toast(`${p.nome} non si scompone.`, 1800);
+  }
+}
+
+// ---------- Finestre ----------
+function sheet(html, onBind) {
+  layer.innerHTML = `<div class="sheet-bg" id="bg"><div class="sheet pop" role="dialog">${html}<button class="btn ghostb close" id="chiudi">Chiudi</button></div></div>`;
+  $("#bg").onclick = e => { if (e.target.id === "bg") chiudi(); };
+  $("#chiudi").onclick = chiudi;
+  if (onBind) onBind();
+}
+function chiudi() {
+  layer.innerHTML = ""; render();
+  if (S.tessere.length >= 3 && !consigli.accusa && !sguardiLeft() && !domandeLeft()) { consigli.accusa = true; setTimeout(() => toast("Quando sei pronto: Accusa."), 300); }
+}
+
+function oggetto(id) {
+  switch (id) {
+    case "telefono": return `<div class="obj" style="background:#0c1416"><div class="phone"><div class="clock">21:31</div><div class="dt">sabato 14 settembre</div>
+      <div class="notif"><b><span>🎰 BetSud</span><span>21:02</span></b>Saldo insufficiente</div>
+      <div class="notif"><b><span>💬 Ile ♥</span><span>21:28</span></b>Sopra tra cinque minuti</div></div></div>`;
+    case "foto": return `<div class="obj" style="background:#2b2219"><div class="sepia"><div class="ph"><span>🧔🏻</span><span>👨🏻</span><span class="ring"></span></div><div class="tx">Con Vito Lattanzi · Circolo Unione · 1979</div></div></div>`;
+    case "prato": return `<div class="obj grass"><div class="lcd"><small>IRRIGAZIONE · ZONA PRATO</small>▶ AVVIO 21:30<small>💧💧💧 in corso</small></div></div>`;
+    case "finestra": return `<div class="obj" style="padding:0"><div class="sill"></div></div>`;
+    case "cassetto": return `<div class="obj" style="background:#3a2616"><div class="box">ROLEX</div></div>`;
+    case "auto": return `<div class="obj" style="background:#0f191b"><div class="lot">
+      <div class="car"><i>🏍️</i><div><b>Moto</b><small>Davide</small></div></div>
+      <div class="car"><i>🚗</i><div><b>Panda bianca</b><small>Ilenia</small></div></div>
+      <div class="car"><i>🚘</i><div><b>Berlina grigio scuro</b><small>Franco</small></div></div></div></div>`;
+    case "bagno": return `<div class="obj" style="background:#d9d4c4"><div class="note-h"><b>GUASTO!</b>usate quello di sopra</div></div>`;
+  }
+}
+
+function apriPunto(id) {
+  const p = CASO.punti.find(p => p.id === id);
+  const visto = S.visti.includes(id);
+  if (!visto && !sguardiLeft()) { toast("Sguardi finiti. Ora parla con le persone.", 2000); return; }
+  if (!visto) { S.visti.push(id); prendi(p.tessere); }
+  sheet(`<h2>${p.icona} ${p.nome}</h2>${oggetto(id)}<p class="cap">${p.cap}</p>
+    <div class="got">Nuove tessere: ${p.tessere.map(t => `<span class="chip new">${esc(CASO.tessere[t])}</span>`).join("")}</div>`);
+}
+
+function apriPersona(id) {
+  const p = persona(id);
+  const letto = S.letti.includes(id);
+  const dom = p.domande.map((d, k) => {
+    const key = id + k, fatta = S.chieste.includes(key);
+    if (fatta) return `<div class="ans pop"><div class="q">${esc(d.q)}</div><div class="a">«${esc(d.a)}»</div></div>`;
+    const bloccata = d.req && !S.tessere.includes(d.req);
+    if (bloccata) return "";
+    return `<button class="qbtn" data-q="${k}" ${domandeLeft() ? "" : "disabled"}>❓ ${esc(d.q)}</button>`;
+  }).join("");
+  sheet(`<h2>${p.nome}</h2>
+    <div class="zoom">${letto ? `<img src="${p.img}" style="object-position:${p.zoom}" alt=""><div class="lens">${p.lente}</div>` : `<img src="${p.img}" style="transform:none" alt="">`}</div>
+    ${letto ? `<p class="cap" style="color:var(--ink)">👁 ${esc(p.osserva)}</p>` : `<button class="btn" id="oss">👁 Osservalo in silenzio · gratis</button>`}
+    <div class="qs">${dom}</div>
+    ${domandeLeft() ? "" : `<p class="cap">Domande finite.</p>`}`, () => {
+      const o = $("#oss"); if (o) o.onclick = () => { S.letti.push(id); prendi([p.tell]); apriPersona(id); };
+      document.querySelectorAll("[data-q]").forEach(b => b.onclick = () => {
+        if (!domandeLeft()) return;
+        const k = +b.dataset.q; S.chieste.push(id + k); prendi([p.domande[k].t]); apriPersona(id);
+      });
+    });
+}
+
+// ---------- Accusa: frase con tre buchi ----------
+let slotAperto = "chi";
+function apriAccusa() {
+  const a = S.acc, left = 3 - S.tentativi.length;
+  const val = {
+    chi: a.chi ? persona(a.chi).nome : "chi?",
+    prova: a.prova ? CASO.tessere[a.prova] : "quale prova?",
+    perche: a.perche !== null ? CASO.moventi[a.perche] : "perché?"
+  };
+  const opzioni = slotAperto === "chi"
+    ? CASO.persone.map(p => `<button class="opt" data-v="${p.id}"><img src="${p.img}" alt="">${p.nome}</button>`).join("")
+    : slotAperto === "prova"
+      ? S.tessere.map(t => `<button class="opt" data-v="${t}">${esc(CASO.tessere[t])}</button>`).join("")
+      : CASO.moventi.map((m, k) => `<button class="opt" data-v="${k}">${esc(m)}</button>`).join("");
+  const ultimo = S.tentativi[S.tentativi.length - 1];
+  sheet(`<h2>L'accusa</h2>
+    <div class="sentence">
+      <button class="slot ${a.chi ? "filled" : ""} ${slotAperto === "chi" ? "open" : ""}" data-slot="chi">${esc(val.chi)}</button> ha preso il Rolex.
+      Lo prova: <button class="slot ${a.prova ? "filled" : ""} ${slotAperto === "prova" ? "open" : ""}" data-slot="prova">${esc(val.prova)}</button>.
+      Perché: <button class="slot ${a.perche !== null ? "filled" : ""} ${slotAperto === "perche" ? "open" : ""}" data-slot="perche">${esc(val.perche)}</button>.
+    </div>
+    <div class="opts">${opzioni}</div>
+    <div class="fb ${ultimo ? "bad" : ""}" id="fb">${ultimo ? `${ultimo.filter(Boolean).length} su 3 giusti. Riprova.` : ""}</div>
+    <div class="tries">Tentativi ${[0, 1, 2].map(k => `<i class="${k < S.tentativi.length ? "used" : ""}"></i>`).join("")}</div>
+    <button class="btn" id="vai" ${a.chi && a.prova && a.perche !== null ? "" : "disabled"}>Accusa</button>`, () => {
+      document.querySelectorAll("[data-slot]").forEach(b => b.onclick = () => { slotAperto = b.dataset.slot; apriAccusa(); });
+      document.querySelectorAll("[data-v]").forEach(b => b.onclick = () => {
+        const v = b.dataset.v;
+        if (slotAperto === "chi") { a.chi = v; slotAperto = a.prova ? (a.perche === null ? "perche" : "chi") : "prova"; }
+        else if (slotAperto === "prova") { a.prova = v; slotAperto = a.perche === null ? "perche" : "prova"; }
+        else { a.perche = +v; }
+        apriAccusa();
+      });
+      $("#vai").onclick = () => {
+        const esito = [a.chi === CASO.colpevole, CASO.prove.includes(a.prova), a.perche === CASO.movente];
+        S.tentativi.push(esito);
+        if (esito.every(Boolean) || S.tentativi.length >= 3) { S.fine = true; layer.innerHTML = ""; $(".tray").remove(); fine(); window.scrollTo(0, 0); return; }
+        apriAccusa();
+        const s = $(".sentence"); s.classList.add("shake");
+      };
+    });
+}
+
+// ---------- Fine: verdetto, cosa è successo, griglia, serie, domani ----------
+function fine() {
+  const vinto = S.tentativi[S.tentativi.length - 1].every(Boolean);
+  const stelle = vinto ? 4 - S.tentativi.length : 0;
+  // serie di giorni (nel prototipo conta i giorni diversi in cui hai risolto)
+  const oggi = new Date().toISOString().slice(0, 10);
+  let serie = store.get("lettore2-serie") || { ultimo: null, n: 0 };
+  if (!store.get("lettore2-fatto-" + CASO.id)) {
+    const ieri = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
+    if (vinto) serie = { ultimo: oggi, n: serie.ultimo === ieri ? serie.n + 1 : serie.ultimo === oggi ? serie.n : 1 };
+    else serie = { ultimo: oggi, n: 0 };
+    store.set("lettore2-serie", serie); store.set("lettore2-fatto-" + CASO.id, { stelle, tentativi: S.tentativi.length });
+  }
+  const righe = S.tentativi.map(t => t.map(x => x ? "🟩" : "🟥").join("")).join("\n");
+  const griglia = `🧠 Il Lettore n. ${CASO.n}\n` +
+    `👁${"🔍".repeat(S.visti.length)} ❓${S.chieste.length} ${S.rotte.length ? "💥".repeat(S.rotte.length) : ""}${S.errori ? " 💢" + S.errori : ""}\n` +
+    `${righe}\n${vinto ? "⭐".repeat(stelle) : "❌"}${serie.n > 1 ? `  🔥${serie.n}` : ""}`;
+  app.innerHTML = `<div class="end">
+    <div class="verdict ${vinto ? "" : "bad"}">${vinto ? "Preso." : "Ti è sfuggito."}</div>
+    <div class="stars">${"★".repeat(stelle)}<span class="off">${"★".repeat(3 - stelle)}</span></div>
+    <div class="sec-h" style="margin:0"><span>Cosa è successo</span></div>
+    <div class="tl">${CASO.storia.map(([t, e, s, k]) => `<div class="${k ? "key" : ""}"><span class="t">${t}</span><span class="e">${e}</span><span>${esc(s)}</span></div>`).join("")}</div>
+    <div class="sec-h" style="margin:0"><span>Sfida un amico</span></div>
+    <div class="grid" id="griglia">${esc(griglia)}</div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" id="copia">Copia e sfida</button><button class="btn ghostb" id="rifai">Rigioca (fuori classifica)</button></div>
+    <div class="streak"><b>🔥 ${serie.n}</b><span>${serie.n ? `giorni di fila risolti. Domani non spezzare la serie.` : `Domani riparti da capo.`}</span></div>
+    <div class="tomorrow"><img src="${CASO.domani.img}" alt=""><div><small>Domani · nuovo caso a mezzanotte</small><h3>${esc(CASO.domani.titolo)}</h3><span style="font-size:14px;color:var(--ink-2)">${esc(CASO.domani.riga)}</span></div></div>
+  </div>`;
+  $("#copia").onclick = () => {
+    const testo = griglia + "\n" + location.href.split("#")[0];
+    (navigator.clipboard ? navigator.clipboard.writeText(testo) : Promise.reject()).then(() => toast("Copiato. Incollalo in chat."), () => toast("Seleziona il riquadro e copialo."));
+  };
+  $("#rifai").onclick = () => location.reload();
+}
+
+render();
+</script>
+</body>
+</html>

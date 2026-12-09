@@ -18,3 +18,13 @@ Circa 6 minuti solo per leggere, prima di pensare. I punti più pesanti:
 
 Le proposte di cambio sono nella chat della sessione; questo file resta come misura di partenza
 per confrontare il prototipo nuovo (obiettivo: sotto le 250 parole, 3 minuti).
+
+## Prototipo nuovo formato (prototipo/index.html, caso del Rolex)
+
+Scelti tutti e tre i cambi: scena da toccare con oggetti disegnati, tessere da trascinare
+sulle frasi dei sospettati, accusa a frase con 3 buchi e 3 tentativi ("2 su 3 giusti"),
+apertura diretta sulla scena, griglia da condividere, serie di giorni, anteprima di domani.
+
+Prova automatica (`node tools/prova-prototipo.js <cartella-gioco>`): circa 550 parole a schermo
+contando anche bottoni e tessere ripetute (prima: circa 1.300), 28 tocchi, nessun errore.
+Le immagini sono ancora quelle vecchie: scena con i 7 punti, primi piani e foto del 1979 da generare.
