@@ -37,10 +37,10 @@
 
   /* Scena */
   .scene { position: relative; aspect-ratio: 1 / 1; overflow: hidden; background: #000; }
-  .scene img { width: 100%; height: 100%; object-fit: cover; display: block; filter: saturate(.9) brightness(.85); }
+  .scene img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .scene::after { content: ""; position: absolute; inset: 0; pointer-events: none;
-    background: linear-gradient(to bottom, rgba(14,23,25,.6), transparent 22%, transparent 62%, var(--bg)); }
-  .ask { position: absolute; left: 16px; right: 16px; top: 14px; z-index: 2; }
+    background: linear-gradient(to bottom, transparent 80%, var(--bg)); }
+  .ask { padding: 14px 16px 12px; }
   .ask h1 { font-size: clamp(30px, 8.6vw, 40px); line-height: 1; text-shadow: 0 2px 12px rgba(0,0,0,.7); }
   .ask p { margin: 6px 0 0; font-size: 14px; color: var(--ink); text-shadow: 0 1px 8px #000; }
   .spot { position: absolute; z-index: 3; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 3px;
@@ -131,8 +131,8 @@
   .car i { font-style: normal; font-size: 34px; }
   .car b { display: block; } .car small { color: var(--ink-3); }
   .zoom { width: 100%; height: 220px; border-radius: 10px; overflow: hidden; position: relative; background: #000; }
-  .zoom img { width: 100%; height: 100%; object-fit: cover; transform: scale(2.2); filter: contrast(1.05); }
-  .zoom .lens { position: absolute; inset: 0; box-shadow: inset 0 0 60px 30px rgba(0,0,0,.75); display: grid; place-items: end center; padding: 10px; font-size: 46px; }
+  .zoom img { width: 100%; height: 100%; object-fit: cover; }
+  .zoom .lens { position: absolute; inset: 0; box-shadow: inset 0 0 40px 14px rgba(0,0,0,.7); display: grid; place-items: end center; padding: 10px; font-size: 46px; }
   .qs { display: grid; gap: 8px; }
   .qbtn { text-align: left; background: var(--bg-2); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; font-size: 15px; }
   .qbtn[disabled] { opacity: .4; }
@@ -189,7 +189,7 @@ const CASO = {
   id: "rolex-v2", n: 1, titolo: "Il Rolex del notaio",
   domanda: "Chi ha preso il Rolex del notaio?",
   sotto: "70 anni, 30 invitati. Dal comodino è sparito un Rolex. Nessuno è uscito.",
-  scena: IMG + "cover.webp",
+  scena: "../img/rolex-v2/scena.jpg",
   sguardi: 4, domande: 3,
   // Le tessere: ogni indizio è una parola da trascinare
   tessere: {
@@ -215,17 +215,17 @@ const CASO = {
   },
   // I 7 punti della scena (posizioni in % sull'immagine)
   punti: [
-    { id: "telefono", icona: "📱", nome: "Telefono", x: 22, y: 78, tessere: ["saldo", "ile"], cap: "Il telefono di Davide, sul tavolo." },
-    { id: "foto",     icona: "🖼", nome: "Foto",     x: 14, y: 50, tessere: ["foto"],  cap: "Sul mobile. Circolo Unione, 1979." },
-    { id: "prato",    icona: "💦", nome: "Prato",    x: 62, y: 76, tessere: ["prato"], cap: "Il prato verso il parcheggio. Fradicio." },
-    { id: "finestra", icona: "🪟", nome: "Finestra", x: 54, y: 38, tessere: ["davanzale"], cap: "La finestra della camera. Aperta." },
-    { id: "cassetto", icona: "📦", nome: "Cassetto", x: 36, y: 60, tessere: ["scatola"], cap: "La scatola del Rolex. Vuota, richiusa." },
-    { id: "auto",     icona: "🚘", nome: "Parcheggio", x: 84, y: 56, tessere: ["berlina"], cap: "Tre mezzi. Nessuno è partito." },
-    { id: "bagno",    icona: "🚽", nome: "Bagno",    x: 80, y: 33, tessere: ["bagno"], cap: "Il bagno di sotto." }
+    { id: "telefono", icona: "📱", nome: "Telefono", x: 30, y: 85, tessere: ["saldo", "ile"], cap: "Il telefono di Davide, sul tavolo." },
+    { id: "foto",     icona: "🖼", nome: "Foto",     x: 41, y: 57, tessere: ["foto"],  cap: "Sul mobile. Circolo Unione, 1979." },
+    { id: "prato",    icona: "💦", nome: "Prato",    x: 66, y: 72, tessere: ["prato"], cap: "Il prato verso il parcheggio. Fradicio." },
+    { id: "finestra", icona: "🪟", nome: "Finestra", x: 45, y: 33, tessere: ["davanzale"], cap: "La finestra della camera. Aperta." },
+    { id: "cassetto", icona: "📦", nome: "Cassetto", x: 61, y: 21, tessere: ["scatola"], cap: "La scatola del Rolex. Vuota, richiusa." },
+    { id: "auto",     icona: "🚘", nome: "Parcheggio", x: 86, y: 52, tessere: ["berlina"], cap: "Tre mezzi. Nessuno è partito." },
+    { id: "bagno",    icona: "🚽", nome: "Bagno",    x: 15, y: 44, tessere: ["bagno"], cap: "Il bagno di sotto." }
   ],
   // I sospettati: una frase (che si può rompere), uno sguardo gratis, due domande
   persone: [
-    { id: "franco", nome: "Franco", ruolo: "Socio, 66 anni", img: IMG + "franco.webp", zoom: "50% 100%", lente: "👞",
+    { id: "franco", nome: "Franco", ruolo: "Socio, 66 anni", img: IMG + "franco.webp", primo: "../img/rolex-v2/scarpe.jpg",
       osserva: "Sulle scarpe di camoscio, aloni d'acqua.", tell: "t_franco",
       frase: "Non sono mai uscito di casa.", rompe: ["t_franco", "luce"],
       crollo: "Va bene. Sono uscito un attimo. Le sigarette, in macchina.", nuova: "x_franco",
@@ -233,7 +233,7 @@ const CASO = {
         { q: "Conosce il notaio da tanto?", a: "Quarant'anni. Al dolce l'ho sentito dire a Davide: «Neanche un euro.»", t: "noeuro" },
         { q: "Il Rolex della foto era di suo padre?", req: "foto", a: "Lo perse a carte con il notaio. Una sera sola.", t: "perso" }
       ] },
-    { id: "ilenia", nome: "Ilenia", ruolo: "Cameriera, 23 anni", img: IMG + "ilenia.webp", zoom: "50% 90%", lente: "✋",
+    { id: "ilenia", nome: "Ilenia", ruolo: "Cameriera, 23 anni", img: IMG + "ilenia.webp", primo: "../img/rolex-v2/tasca.jpg",
       osserva: "Si tocca la tasca del grembiule. Due volte.", tell: "t_ilenia",
       frase: "Davide? Un ospite come gli altri.", rompe: ["ile", "t_davide"],
       crollo: "Stiamo insieme. Alle 21:33 eravamo di sopra, cinque minuti.", nuova: "x_ilenia",
@@ -241,7 +241,7 @@ const CASO = {
         { q: "Dalla cucina vedi il parcheggio?", a: "Alle 21:45 s'è accesa la luce in un'auto scura. Nessuno è partito.", t: "luce" },
         { q: "Sei salita di sopra?", a: "Alle 21:15, l'acqua per la pillola. Il Rolex era lì.", t: "ore2115" }
       ] },
-    { id: "davide", nome: "Davide", ruolo: "Nipote, 28 anni", img: IMG + "davide.webp", zoom: "50% 80%", lente: "👀",
+    { id: "davide", nome: "Davide", ruolo: "Nipote, 28 anni", img: IMG + "davide.webp", primo: "../img/rolex-v2/telefono.jpg",
       osserva: "Se nomini Ilenia, guarda la cucina.", tell: "t_davide",
       frase: "Lo zio mi presta i soldi. Me l'ha detto stasera.", rompe: ["noeuro"],
       crollo: "Mi ha detto di no davanti a tutti. Mi vergognavo.", nuova: "x_davide",
@@ -298,9 +298,9 @@ function render() {
         <span class="meter ${domandeLeft() ? "" : "zero"}" aria-label="Domande rimaste">❓ ${domandeLeft()}</span>
       </div>
     </div>
+    <div class="ask"><h1>${CASO.domanda}</h1><p>${CASO.sotto}</p></div>
     <div class="scene">
       <img src="${CASO.scena}" alt="">
-      <div class="ask"><h1>${CASO.domanda}</h1><p>${CASO.sotto}</p></div>
       ${CASO.punti.map(p => {
         const done = S.visti.includes(p.id), off = !done && !sguardiLeft();
         return `<button class="spot ${done ? "done" : ""} ${off ? "off" : ""}" style="left:${p.x}%;top:${p.y}%" data-spot="${p.id}" aria-label="${p.nome}">
@@ -410,7 +410,7 @@ function oggetto(id) {
     case "telefono": return `<div class="obj" style="background:#0c1416"><div class="phone"><div class="clock">21:31</div><div class="dt">sabato 14 settembre</div>
       <div class="notif"><b><span>🎰 BetSud</span><span>21:02</span></b>Saldo insufficiente</div>
       <div class="notif"><b><span>💬 Ile ♥</span><span>21:28</span></b>Sopra tra cinque minuti</div></div></div>`;
-    case "foto": return `<div class="obj" style="background:#2b2219"><div class="sepia"><div class="ph"><span>🧔🏻</span><span>👨🏻</span><span class="ring"></span></div><div class="tx">Con Vito Lattanzi · Circolo Unione · 1979</div></div></div>`;
+    case "foto": return `<div class="obj" style="padding:0;background:#2b2219"><img src="../img/rolex-v2/foto1979.jpg" alt="Foto del 1979" style="width:100%;display:block"></div>`;
     case "prato": return `<div class="obj grass"><div class="lcd"><small>IRRIGAZIONE · ZONA PRATO</small>▶ AVVIO 21:30<small>💧💧💧 in corso</small></div></div>`;
     case "finestra": return `<div class="obj" style="padding:0"><div class="sill"></div></div>`;
     case "cassetto": return `<div class="obj" style="background:#3a2616"><div class="box">ROLEX</div></div>`;
@@ -442,7 +442,7 @@ function apriPersona(id) {
     return `<button class="qbtn" data-q="${k}" ${domandeLeft() ? "" : "disabled"}>❓ ${esc(d.q)}</button>`;
   }).join("");
   sheet(`<h2>${p.nome}</h2>
-    <div class="zoom">${letto ? `<img src="${p.img}" style="object-position:${p.zoom}" alt=""><div class="lens">${p.lente}</div>` : `<img src="${p.img}" style="transform:none" alt="">`}</div>
+    <div class="zoom"><img src="${letto ? p.primo : p.img}" alt="">${letto ? `<div class="lens"></div>` : ""}</div>
     ${letto ? `<p class="cap" style="color:var(--ink)">👁 ${esc(p.osserva)}</p>` : `<button class="btn" id="oss">👁 Osservalo in silenzio · gratis</button>`}
     <div class="qs">${dom}</div>
     ${domandeLeft() ? "" : `<p class="cap">Domande finite.</p>`}`, () => {
